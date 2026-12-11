@@ -1,0 +1,30 @@
+{
+  "name": "pg-ccompat-protobuf-typed",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "source-db",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "postgres",
+    "database.dbname": "shop",
+    "plugin.name": "pgoutput",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "inventory.customers,inventory.orders",
+    "decimal.handling.mode": "precise",
+    "tombstones.on.delete": "false",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.add.fields": "op,source.ts_ms,source.lsn",
+    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite",
+    "topic.prefix": "ccompat_protobuf_typed",
+    "slot.name": "ccompat_protobuf_typed",
+    "publication.name": "ccompat_protobuf_typed",
+    "key.converter": "io.confluent.connect.protobuf.ProtobufConverter",
+    "key.converter.schema.registry.url": "http://apicurio:8080/apis/ccompat/v7",
+    "value.converter": "io.confluent.connect.protobuf.ProtobufConverter",
+    "value.converter.schema.registry.url": "http://apicurio:8080/apis/ccompat/v7",
+    "value.converter.optional.for.nullables": "true",
+    "time.precision.mode": "connect",
+    "producer.override.compression.type": "zstd"
+  }
+}

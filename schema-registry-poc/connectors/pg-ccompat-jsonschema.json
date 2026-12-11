@@ -1,0 +1,28 @@
+{
+  "name": "pg-ccompat-jsonschema",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "source-db",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "postgres",
+    "database.dbname": "shop",
+    "plugin.name": "pgoutput",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "inventory.customers,inventory.orders",
+    "decimal.handling.mode": "double",
+    "tombstones.on.delete": "false",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.add.fields": "op,source.ts_ms,source.lsn",
+    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite",
+    "topic.prefix": "ccompat_jsonschema",
+    "slot.name": "ccompat_jsonschema",
+    "publication.name": "ccompat_jsonschema",
+    "key.converter": "io.confluent.connect.json.JsonSchemaConverter",
+    "key.converter.schema.registry.url": "http://apicurio:8080/apis/ccompat/v7",
+    "value.converter": "io.confluent.connect.json.JsonSchemaConverter",
+    "value.converter.schema.registry.url": "http://apicurio:8080/apis/ccompat/v7",
+    "producer.override.compression.type": "zstd"
+  }
+}

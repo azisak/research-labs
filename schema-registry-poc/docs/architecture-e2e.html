@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debezium to Spark with Apicurio Registry: end-to-end architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Schema registry POC</p>
+    <h1>Debezium to Spark with Apicurio Registry</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-e2e-title architecture-e2e-desc">
+        <title id="architecture-e2e-title">Debezium to Spark with Apicurio Registry</title>
+        <desc id="architecture-e2e-desc">Debezium reads Postgres changes, registers Avro schemas in Apicurio Registry, and writes zstd-compressed Avro to Kafka; a Spark batch job reads the topic, fetches each schema by id from the registry, and writes analytics tables.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ===== Zones ===== -->
+        <rect x="24" y="32" width="912" height="124" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="40" y="36" width="160" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="120" y="45" fill="#5a6580" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SCHEMA PATH · REST</text>
+
+        <rect x="24" y="172" width="912" height="256" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="40" y="176" width="160" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="120" y="185" fill="#5a6580" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DATA PATH · KAFKA</text>
+
+        <!-- ===== Arrows (drawn before nodes) ===== -->
+        <!-- Postgres -> Debezium -->
+        <line x1="192" y1="236" x2="250" y2="236" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="205" y="216" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="221" y="225" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WAL</text>
+
+        <!-- Debezium -> Kafka (headline path) -->
+        <line x1="428" y1="236" x2="486" y2="236" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="430" y="216" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="458" y="225" fill="#bf4520" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AVRO+ZSTD</text>
+
+        <!-- Kafka -> Spark -->
+        <line x1="640" y1="236" x2="698" y2="236" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="645" y="216" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="669" y="225" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BATCH</text>
+
+        <!-- Spark -> analytics tables -->
+        <line x1="784" y1="268" x2="784" y2="338" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="792" y="297" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="812" y="306" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WRITE</text>
+
+        <!-- Debezium -> Registry (register schema) -->
+        <line x1="340" y1="204" x2="340" y2="130" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="348" y="160" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="376" y="169" fill="#2e5aa8" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REGISTER</text>
+
+        <!-- Spark -> Registry (fetch schema by id) -->
+        <path d="M760,204 V112 Q760,104 752,104 H502" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="596" y="84" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="632" y="93" fill="#2e5aa8" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SCHEMA BY ID</text>
+
+        <!-- Registry -> Registry DB -->
+        <line x1="300" y1="96" x2="210" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="238" y="76" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="254" y="85" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SQL</text>
+
+        <!-- ===== Nodes ===== -->
+        <!-- Registry DB (store) -->
+        <rect x="40" y="64" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="64" width="168" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="48" y="72" width="40" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.6"/>
+        <text x="68" y="81" fill="#4f5d75" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STORE</text>
+        <text x="56" y="102" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">Registry DB</text>
+        <text x="56" y="117" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">RDS PostgreSQL</text>
+
+        <!-- Apicurio Registry (focal) -->
+        <rect x="300" y="64" width="200" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="300" y="64" width="200" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="308" y="72" width="60" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.6"/>
+        <text x="338" y="81" fill="#bf4520" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">REGISTRY</text>
+        <text x="316" y="102" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">Apicurio Registry 3.4</text>
+        <text x="316" y="117" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">BACKWARD rule · v3 API</text>
+
+        <!-- Postgres (store) -->
+        <rect x="40" y="204" width="152" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="204" width="152" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="48" y="212" width="48" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.6"/>
+        <text x="72" y="221" fill="#4f5d75" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SOURCE</text>
+        <text x="56" y="242" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">PostgreSQL</text>
+        <text x="56" y="257" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">pgoutput · WAL</text>
+
+        <!-- Debezium (backend) -->
+        <rect x="252" y="204" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="252" y="204" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="260" y="212" width="52" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.6"/>
+        <text x="286" y="221" fill="#2d3142" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CAPTURE</text>
+        <text x="268" y="242" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">Debezium 3.7</text>
+        <text x="268" y="257" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">Kafka Connect · Avro</text>
+
+        <!-- Kafka / MSK (backend) -->
+        <rect x="488" y="204" width="152" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="488" y="204" width="152" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="496" y="212" width="40" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.6"/>
+        <text x="516" y="221" fill="#2d3142" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">TOPIC</text>
+        <text x="504" y="242" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">Kafka · MSK</text>
+        <text x="504" y="257" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">zstd batches</text>
+
+        <!-- Spark (backend) -->
+        <rect x="700" y="204" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="700" y="204" width="168" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="708" y="212" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.6"/>
+        <text x="732" y="221" fill="#2d3142" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CONSUME</text>
+        <text x="716" y="242" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">Spark batch job</text>
+        <text x="716" y="257" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">from_avro · spark-avro</text>
+
+        <!-- Analytics tables (store) -->
+        <rect x="700" y="340" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="700" y="340" width="168" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="708" y="348" width="40" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.6"/>
+        <text x="728" y="357" fill="#4f5d75" font-size="7" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STORE</text>
+        <text x="716" y="378" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, system-ui, sans-serif">Analytics tables</text>
+        <text x="716" y="393" fill="#5a6580" font-size="9" font-family="Geist Mono, ui-monospace, monospace">S3 · Parquet</text>
+
+        <!-- ===== Callouts ===== -->
+        <text x="48" y="340" fill="#2d3142" font-size="14" font-style="italic" font-family="Instrument Serif, serif">zstd cut each Debezium message from 294 B to 42 B on the broker.</text>
+        <text x="48" y="372" fill="#2d3142" font-size="14" font-style="italic" font-family="Instrument Serif, serif">The BACKWARD rule stopped a breaking schema before it reached Kafka.</text>
+
+        <!-- ===== Legend strip ===== -->
+        <line x1="24" y1="452" x2="936" y2="452" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <rect x="40" y="470" width="20" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="68" y="479" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" letter-spacing="0.06em">FOCAL</text>
+        <rect x="128" y="470" width="20" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="156" y="479" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" letter-spacing="0.06em">SERVICE</text>
+        <rect x="228" y="470" width="20" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="256" y="479" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" letter-spacing="0.06em">STORE</text>
+        <line x1="320" y1="476" x2="352" y2="476" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="360" y="479" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" letter-spacing="0.06em">CDC EVENTS</text>
+        <line x1="452" y1="476" x2="484" y2="476" stroke="#4f5d75" stroke-width="1.2"/>
+        <text x="492" y="479" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" letter-spacing="0.06em">DATA</text>
+        <line x1="548" y1="476" x2="580" y2="476" stroke="#2e5aa8" stroke-width="1.2"/>
+        <text x="588" y="479" fill="#4f5d75" font-size="8" font-family="Geist Mono, ui-monospace, monospace" letter-spacing="0.06em">REST CALL</text>
+        <text x="936" y="479" fill="#5a6580" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">LAB = DOCKER · TARGET = AWS</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

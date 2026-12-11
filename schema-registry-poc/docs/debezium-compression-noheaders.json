@@ -1,0 +1,34 @@
+{
+  "changes": 20000,
+  "connector": "pg-apicurio-avro",
+  "results": [
+    {
+      "codec": "none",
+      "messages": 26400,
+      "batched_records": 26400,
+      "batches": 175,
+      "records_per_batch": 150.85714285714286,
+      "bytes_on_disk": 2821486,
+      "bytes_per_message": 106.8744696969697,
+      "codecs_seen": [
+        "none"
+      ],
+      "connect_cpu_seconds": 1.338913,
+      "wall_seconds": 18.244189262390137
+    },
+    {
+      "codec": "zstd",
+      "messages": 26400,
+      "batched_records": 26400,
+      "batches": 65,
+      "records_per_batch": 406.15384615384613,
+      "bytes_on_disk": 951058,
+      "bytes_per_message": 36.02492424242424,
+      "codecs_seen": [
+        "zstd"
+      ],
+      "connect_cpu_seconds": 0.522567,
+      "wall_seconds": 18.45279884338379
+    }
+  ]
+}

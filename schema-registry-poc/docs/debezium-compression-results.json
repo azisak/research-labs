@@ -1,0 +1,62 @@
+{
+  "changes": 20000,
+  "connector": "pg-apicurio-avro",
+  "results": [
+    {
+      "codec": "none",
+      "messages": 26400,
+      "batched_records": 26400,
+      "batches": 480,
+      "records_per_batch": 55.0,
+      "bytes_on_disk": 7769752,
+      "bytes_per_message": 294.3087878787879,
+      "codecs_seen": [
+        "none"
+      ],
+      "connect_cpu_seconds": 1.361247,
+      "wall_seconds": 17.12079095840454
+    },
+    {
+      "codec": "snappy",
+      "messages": 26400,
+      "batched_records": 26400,
+      "batches": 230,
+      "records_per_batch": 114.78260869565217,
+      "bytes_on_disk": 1666239,
+      "bytes_per_message": 63.11511363636364,
+      "codecs_seen": [
+        "snappy"
+      ],
+      "connect_cpu_seconds": 1.649735,
+      "wall_seconds": 17.365447998046875
+    },
+    {
+      "codec": "lz4",
+      "messages": 26400,
+      "batched_records": 26400,
+      "batches": 201,
+      "records_per_batch": 131.34328358208955,
+      "bytes_on_disk": 1480972,
+      "bytes_per_message": 56.09742424242424,
+      "codecs_seen": [
+        "lz4"
+      ],
+      "connect_cpu_seconds": 0.789035,
+      "wall_seconds": 17.529712200164795
+    },
+    {
+      "codec": "zstd",
+      "messages": 26400,
+      "batched_records": 26400,
+      "batches": 193,
+      "records_per_batch": 136.78756476683938,
+      "bytes_on_disk": 1117881,
+      "bytes_per_message": 42.34397727272727,
+      "codecs_seen": [
+        "zstd"
+      ],
+      "connect_cpu_seconds": 0.862833,
+      "wall_seconds": 17.898450136184692
+    }
+  ]
+}

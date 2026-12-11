@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JSON vs Avro vs Protobuf for Debezium → Kafka → Spark</title>
+<style>
+:root{color-scheme:light;--bg:#ffffff;--fg:#191919;--fg2:#666666;--line:#e6e6e6;--card:#f7f7f5;
+--bar:#257de0;--good:#0aac23;--warn:#b07800;--crit:#dc3c3d;--chip-good:#e8f6ea;--chip-warn:#fdf3dc;--chip-crit:#fbe9e9}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191919;--fg:#efefef;--fg2:#9c9c9c;--line:#333333;
+--card:#222222;--bar:#338ced;--good:#0aac23;--warn:#fbb315;--crit:#eb6263;--chip-good:#173a1c;--chip-warn:#3a2e10;--chip-crit:#3d1b1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.25;margin:8px 0 4px;font-weight:650}
+h2{font-size:20px;margin:36px 0 8px;font-weight:650;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:17px;margin:20px 0 6px;font-weight:650}
+p,li{color:var(--fg)} .sub{color:var(--fg2);margin:0 0 12px;font-size:15px}
+.meta{color:var(--fg2);font-size:14px}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);padding:1px 5px;border-radius:4px;word-break:break-word}
+.cards{display:grid;gap:12px;margin:12px 0}
+.card{background:var(--card);border-radius:12px;padding:14px 16px;border:1px solid var(--line)}
+.card h3{margin:0 0 4px} .card .when{font-weight:600} .card ul{margin:6px 0 0;padding-left:20px} .card li{margin:3px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.tag.rec{background:var(--chip-good);color:var(--fg)} .tag.alt{background:var(--card);border:1px solid var(--line);color:var(--fg2)}
+.tag.no{background:var(--chip-crit);color:var(--fg)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .k{font-size:12px;font-weight:600;color:var(--fg2);letter-spacing:.02em}
+.kpi .n{font-size:20px;font-weight:650;line-height:1.25;margin:2px 0}
+.kpi .l{font-size:13.5px;color:var(--fg);line-height:1.4} .kpi .l span{color:var(--fg2)}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
+figure.chart{margin:16px 0 6px}
+figure.chart figcaption b{display:block;font-size:16px} figure.chart figcaption span{display:block;color:var(--fg2);font-size:13.5px;margin-bottom:6px}
+figure.chart svg{width:100%;max-width:560px;height:auto;display:block;font-family:inherit}
+svg .bar{fill:var(--bar)} svg .axis{stroke:var(--line);stroke-width:1}
+svg .lbl{fill:var(--fg);font-size:12px;dominant-baseline:central} svg .val{fill:var(--fg2);font-size:12px;dominant-baseline:central}
+svg .hit{fill:transparent} svg .mark:hover .bar{opacity:.8}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
+table{border-collapse:collapse;font-size:14px;min-width:100%} table.wide{min-width:640px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--fg2);font-size:13px;white-space:nowrap}
+td:not(:first-child){font-variant-numeric:tabular-nums}
+details{margin:4px 0 10px} summary{cursor:pointer;color:var(--fg2);font-size:14px}
+.st{display:inline-block;white-space:nowrap;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px}
+.st.good{background:var(--chip-good)} .st.crit{background:var(--chip-crit)} .st.warn{background:var(--chip-warn)}
+.st.good::first-letter{color:var(--good)} .st.crit::first-letter{color:var(--crit)} .st.warn::first-letter{color:var(--warn)}
+.note{border-left:3px solid var(--line);padding:2px 0 2px 12px;color:var(--fg2);font-size:14.5px}
+footer{margin-top:40px;color:var(--fg2);font-size:13px}
+.results{display:grid;gap:8px;margin:12px 0}
+.res{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rd{color:var(--fg2);font-size:14px;margin-top:4px}
+</style></head>
+<body><main>
+
+<p class="meta">Schema registry POC · Apicurio Registry 3.4 · measured 2026-12-10</p>
+<h1>JSON, Avro or Protobuf? When to use each</h1>
+<p class="sub">For a Debezium CDC → Kafka (MSK) → Spark batch pipeline, measured end to end in this lab on 132,000 CDC events per format (generated test data, captured by Debezium).</p>
+
+<div class="kpis">
+ <div class="kpi"><div class="k">MESSAGE SIZE</div><div class="n">Avro 2.8× smaller</div>
+  <div class="l">than JSON Schema <span>(88 B vs 246 B, uncompressed)</span></div></div>
+ <div class="kpi"><div class="k">SIZE ON DISK, ZSTD</div><div class="n">Gap shrinks to 18%</div>
+  <div class="l">JSON Schema is only 18% larger than Avro once compressed <span>(5.3 MB vs 4.5 MB)</span></div></div>
+ <div class="kpi"><div class="k">SPARK DECODE SPEED</div><div class="n">Avro 2.2× faster</div>
+  <div class="l">than Protobuf <span>(4.6M vs 2.1M rows/s)</span></div></div>
+ <div class="kpi"><div class="k">BREAKING SCHEMA CHANGE</div><div class="n">0 bad messages</div>
+  <div class="l">with Avro, Protobuf or JSON Schema <span>(registry blocked it)</span></div></div>
+</div>
+
+<h2>The short answer</h2>
+<div class="cards">
+ <div class="card"><h3>Avro <span class="tag rec">Default choice</span></h3>
+  <div class="when">Use for CDC topics read by Spark, data lakes and other analytics consumers.</div>
+  <ul>
+   <li>Smallest messages: 84–88 B vs 94 B Protobuf and 246 B JSON Schema.</li>
+   <li>Fastest Spark decode: 4.6–5.5M rows/s, 2.2× faster than Protobuf and 3.0× faster than JSON Schema.</li>
+   <li>The only one of the three with an Apicurio converter bundled in the Debezium image; Protobuf and JSON Schema need Confluent's converters.</li>
+   <li>With <code>time.precision.mode=connect</code> and <code>decimal.handling.mode=precise</code> (Debezium's default), Spark gets real <code>date</code> and <code>decimal(12,2)</code> columns with 14 lines of format-specific decoder code.</li>
+   <li>Registry blocked the breaking change before any bad message reached Kafka.</li>
+  </ul></div>
+ <div class="card"><h3>Protobuf <span class="tag alt">When contracts are shared with services</span></h3>
+  <div class="when">Use when the same topics feed microservices that already use Protobuf/gRPC, or you need generated typed clients across many languages.</div>
+  <ul>
+   <li>Size is close to Avro: 94 B vs 88 B (+7%); on disk with zstd within 1%.</li>
+   <li>Spark decode is 2.2× slower than Avro (2.1M rows/s). With typed dates and decimals, typed Protobuf is 3.9× slower than typed Avro.</li>
+   <li>No Apicurio converter: you need Confluent's converter via Apicurio's Confluent-compatible API.</li>
+   <li>Dates and decimals arrive as structs; the typed decoder took 86 lines of format-specific code plus <code>protoc</code> and extra <code>.proto</code> files.</li>
+  </ul></div>
+ <div class="card"><h3>JSON Schema <span class="tag alt">When humans or simple tools read the topic</span></h3>
+  <div class="when">Use for low-volume topics, debugging, or consumers that cannot handle binary formats, but still with the registry.</div>
+  <ul>
+   <li>Readable on the topic and in any tool.</li>
+   <li>2.8× bigger than Avro uncompressed. Compression narrows it to +18% with zstd, +26% with lz4.</li>
+   <li>Spark decode 3.0× slower than Avro (1.5M rows/s); needs your own JSON Schema → Spark type mapping.</li>
+   <li>Registry still blocked the breaking change.</li>
+  </ul></div>
+ <div class="card"><h3>JSON without a compatibility check <span class="tag no">Avoid in production</span></h3>
+  <div class="when">Debezium's default JSON (schema in every message), JSON with no schema, and Apicurio's own ExtJSON converter (uses the registry but its schemas aren't compatibility-checked).</div>
+  <ul>
+   <li>Debezium's default JSON is 12× bigger than Avro uncompressed and 21× slower to decode (218K rows/s).</li>
+   <li>The breaking change went straight through: two Spark jobs crashed, and with no schema at all Spark silently turned a number column into text for every row.</li>
+   <li>Apicurio's ExtJSON registered the breaking schema even with the <code>BACKWARD</code> rule on.</li>
+  </ul></div>
+</div>
+<p class="note"><b>Whatever format you pick:</b> turn on producer compression (zstd) and set a registry compatibility rule (<code>BACKWARD</code>). See sections 3 and 6.</p>
+
+<h2>1. Size: binary wins raw, compression narrows the gap</h2>
+<p>Each format was produced by its own Debezium connector from the same 132,000 change events (100,000 inserts, 30,000 updates and 2,000 deletes on an 8-column orders table, 12 fields per message including Debezium's metadata, with random amounts and free-text notes).</p>
+<figure class="chart"><figcaption><b>Average message size, uncompressed</b><span>Bytes per Kafka message value, 132,000 CDC events of the orders table. Lower is better.</span></figcaption>
+<svg viewBox="0 0 360 248" role="img" aria-label="Average message size, uncompressed">
+<line class="axis" x1="146" y1="0" x2="146" y2="240"/>
+<g class="mark"><title>Avro (typed): 84 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="2.0" width="360" height="30"/><path class="bar" d="M146,8 H154.53228185070117 Q158.53228185070117,8 158.53228185070117,12 V22 Q158.53228185070117,26 154.53228185070117,26 H146 Z"/><text class="lbl" x="138" y="17.0" text-anchor="end">Avro (typed)</text><text class="val" x="164.53228185070117" y="17.0">84 B</text></g>
+<g class="mark"><title>Avro: 88 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="32.0" width="360" height="30"/><path class="bar" d="M146,38 H155.16856288126303 Q159.16856288126303,38 159.16856288126303,42 V52 Q159.16856288126303,56 155.16856288126303,56 H146 Z"/><text class="lbl" x="138" y="47.0" text-anchor="end">Avro</text><text class="val" x="165.16856288126303" y="47.0">88 B</text></g>
+<g class="mark"><title>Protobuf: 94 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="62.0" width="360" height="30"/><path class="bar" d="M146,68 H156.10470588445042 Q160.10470588445042,68 160.10470588445042,72 V82 Q160.10470588445042,86 156.10470588445042,86 H146 Z"/><text class="lbl" x="138" y="77.0" text-anchor="end">Protobuf</text><text class="val" x="166.10470588445042" y="77.0">94 B</text></g>
+<g class="mark"><title>Protobuf (typed): 101 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="92.0" width="360" height="30"/><path class="bar" d="M146,98 H157.11860102465843 Q161.11860102465843,98 161.11860102465843,102 V112 Q161.11860102465843,116 157.11860102465843,116 H146 Z"/><text class="lbl" x="138" y="107.0" text-anchor="end">Protobuf (typed)</text><text class="val" x="167.11860102465843" y="107.0">101 B</text></g>
+<g class="mark"><title>JSON, no schema: 241 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="122.0" width="360" height="30"/><path class="bar" d="M146,128 H178.08753922917575 Q182.08753922917575,128 182.08753922917575,132 V142 Q182.08753922917575,146 178.08753922917575,146 H146 Z"/><text class="lbl" x="138" y="137.0" text-anchor="end">JSON, no schema</text><text class="val" x="188.08753922917575" y="137.0">241 B</text></g>
+<g class="mark"><title>JSON Schema: 246 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="152.0" width="360" height="30"/><path class="bar" d="M146,158 H178.83761465757058 Q182.83761465757058,158 182.83761465757058,162 V172 Q182.83761465757058,176 178.83761465757058,176 H146 Z"/><text class="lbl" x="138" y="167.0" text-anchor="end">JSON Schema</text><text class="val" x="188.83761465757058" y="167.0">246 B</text></g>
+<g class="mark"><title>Apicurio ExtJSON: 267 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="182.0" width="360" height="30"/><path class="bar" d="M146,188 H181.98793145682882 Q185.98793145682882,188 185.98793145682882,192 V202 Q185.98793145682882,206 181.98793145682882,206 H146 Z"/><text class="lbl" x="138" y="197.0" text-anchor="end">Apicurio ExtJSON</text><text class="val" x="191.98793145682882" y="197.0">267 B</text></g>
+<g class="mark"><title>Debezium default JSON: 1067 bytes per message on average (132,000 messages)</title><rect class="hit" x="0" y="212.0" width="360" height="30"/><path class="bar" d="M146,218 H302.0 Q306.0,218 306.0,222 V232 Q306.0,236 302.0,236 H146 Z"/><text class="lbl" x="138" y="227.0" text-anchor="end">Debezium default JSON</text><text class="val" x="312.0" y="227.0">1,067 B</text></g>
+</svg></figure>
+<details><summary>Show as a table</summary><div class="tw"><table class=""><thead><tr><th>Format</th><th>Avg value B</th><th>Avg key B</th><th>vs Avro</th></tr></thead><tbody><tr><td>Avro (typed)</td><td>84</td><td>8</td><td>0.95×</td></tr><tr><td>Avro</td><td>88</td><td>8</td><td>1.00×</td></tr><tr><td>Protobuf</td><td>94</td><td>10</td><td>1.07×</td></tr><tr><td>Protobuf (typed)</td><td>101</td><td>10</td><td>1.15×</td></tr><tr><td>JSON, no schema</td><td>241</td><td>12</td><td>2.74×</td></tr><tr><td>JSON Schema</td><td>246</td><td>17</td><td>2.80×</td></tr><tr><td>Apicurio ExtJSON</td><td>267</td><td>37</td><td>3.04×</td></tr><tr><td>Debezium default JSON</td><td>1067</td><td>179</td><td>12.15×</td></tr></tbody></table></div></details>
+<p>To see what actually lands on disk, the exact same message bytes were re-produced into Kafka once per compression codec (batch.size 128 KB, linger 50 ms) and the broker's log size was read back.</p>
+<figure class="chart"><figcaption><b>Size on Kafka disk with zstd compression</b><span>Broker log size for the same 132,000 messages, produced with compression.type=zstd. Lower is better.</span></figcaption>
+<svg viewBox="0 0 360 248" role="img" aria-label="Size on Kafka disk with zstd compression">
+<line class="axis" x1="146" y1="0" x2="146" y2="240"/>
+<g class="mark"><title>Avro (typed): 4.3 MB on disk with zstd</title><rect class="hit" x="0" y="2.0" width="360" height="30"/><path class="bar" d="M146,8 H250.68614949319013 Q254.68614949319013,8 254.68614949319013,12 V22 Q254.68614949319013,26 250.68614949319013,26 H146 Z"/><text class="lbl" x="138" y="17.0" text-anchor="end">Avro (typed)</text><text class="val" x="260.6861494931901" y="17.0">4.3 MB</text></g>
+<g class="mark"><title>Avro: 4.5 MB on disk with zstd</title><rect class="hit" x="0" y="32.0" width="360" height="30"/><path class="bar" d="M146,38 H255.8424173173284 Q259.8424173173284,38 259.8424173173284,42 V52 Q259.8424173173284,56 255.8424173173284,56 H146 Z"/><text class="lbl" x="138" y="47.0" text-anchor="end">Avro</text><text class="val" x="265.8424173173284" y="47.0">4.5 MB</text></g>
+<g class="mark"><title>Protobuf: 4.6 MB on disk with zstd</title><rect class="hit" x="0" y="62.0" width="360" height="30"/><path class="bar" d="M146,68 H257.30894119602516 Q261.30894119602516,68 261.30894119602516,72 V82 Q261.30894119602516,86 257.30894119602516,86 H146 Z"/><text class="lbl" x="138" y="77.0" text-anchor="end">Protobuf</text><text class="val" x="267.30894119602516" y="77.0">4.6 MB</text></g>
+<g class="mark"><title>Protobuf (typed): 4.6 MB on disk with zstd</title><rect class="hit" x="0" y="92.0" width="360" height="30"/><path class="bar" d="M146,98 H259.4897167066033 Q263.4897167066033,98 263.4897167066033,102 V112 Q263.4897167066033,116 259.4897167066033,116 H146 Z"/><text class="lbl" x="138" y="107.0" text-anchor="end">Protobuf (typed)</text><text class="val" x="269.4897167066033" y="107.0">4.6 MB</text></g>
+<g class="mark"><title>JSON, no schema: 5.3 MB on disk with zstd</title><rect class="hit" x="0" y="122.0" width="360" height="30"/><path class="bar" d="M146,128 H276.15174560821134 Q280.15174560821134,128 280.15174560821134,132 V142 Q280.15174560821134,146 276.15174560821134,146 H146 Z"/><text class="lbl" x="138" y="137.0" text-anchor="end">JSON, no schema</text><text class="val" x="286.15174560821134" y="137.0">5.3 MB</text></g>
+<g class="mark"><title>JSON Schema: 5.3 MB on disk with zstd</title><rect class="hit" x="0" y="152.0" width="360" height="30"/><path class="bar" d="M146,158 H276.89082187032227 Q280.89082187032227,158 280.89082187032227,162 V172 Q280.89082187032227,176 276.89082187032227,176 H146 Z"/><text class="lbl" x="138" y="167.0" text-anchor="end">JSON Schema</text><text class="val" x="286.89082187032227" y="167.0">5.3 MB</text></g>
+<g class="mark"><title>Apicurio ExtJSON: 5.5 MB on disk with zstd</title><rect class="hit" x="0" y="182.0" width="360" height="30"/><path class="bar" d="M146,188 H279.97931428278906 Q283.97931428278906,188 283.97931428278906,192 V202 Q283.97931428278906,206 279.97931428278906,206 H146 Z"/><text class="lbl" x="138" y="197.0" text-anchor="end">Apicurio ExtJSON</text><text class="val" x="289.97931428278906" y="197.0">5.5 MB</text></g>
+<g class="mark"><title>Debezium default JSON: 6.3 MB on disk with zstd</title><rect class="hit" x="0" y="212.0" width="360" height="30"/><path class="bar" d="M146,218 H302.0 Q306.0,218 306.0,222 V232 Q306.0,236 302.0,236 H146 Z"/><text class="lbl" x="138" y="227.0" text-anchor="end">Debezium default JSON</text><text class="val" x="312.0" y="227.0">6.3 MB</text></g>
+</svg></figure>
+<details><summary>All codecs, MB on disk</summary><div class="tw"><table class=""><thead><tr><th>Format</th><th>none</th><th>gzip</th><th>snappy</th><th>lz4</th><th>zstd</th></tr></thead><tbody><tr><td>Avro (typed)</td><td>13.35</td><td>4.13</td><td>6.09</td><td>6.24</td><td>4.30</td></tr><tr><td>Avro</td><td>13.91</td><td>4.37</td><td>6.36</td><td>6.49</td><td>4.50</td></tr><tr><td>Protobuf</td><td>15.04</td><td>4.49</td><td>6.50</td><td>6.52</td><td>4.56</td></tr><tr><td>Protobuf (typed)</td><td>15.94</td><td>4.44</td><td>6.60</td><td>6.71</td><td>4.65</td></tr><tr><td>JSON, no schema</td><td>34.68</td><td>4.92</td><td>8.67</td><td>8.15</td><td>5.31</td></tr><tr><td>JSON Schema</td><td>36.00</td><td>4.98</td><td>8.81</td><td>8.20</td><td>5.34</td></tr><tr><td>Apicurio ExtJSON</td><td>41.42</td><td>5.15</td><td>9.06</td><td>8.60</td><td>5.46</td></tr><tr><td>Debezium default JSON</td><td>165.89</td><td>6.95</td><td>18.37</td><td>10.84</td><td>6.33</td></tr></tbody></table></div></details>
+<p><b>What it means:</b> with zstd, every registry-backed format lands within 21% of Avro (within 18% with gzip), and Debezium's default JSON is +41%. With the faster codecs the gap stays wide: with snappy, Debezium's default JSON is 2.9× Avro. <b>Turn on producer compression (zstd) whatever format you pick</b> (section 6); size alone is a weak reason to choose a format, but it adds up with lz4/snappy or no compression.</p>
+
+<h2>2. Speed: Avro decodes fastest in Spark</h2>
+<figure class="chart"><figcaption><b>Spark decode throughput</b><span>Million rows per second to decode 1,320,000 cached messages into columns (median of 5 runs). Higher is better.</span></figcaption>
+<svg viewBox="0 0 360 248" role="img" aria-label="Spark decode throughput">
+<line class="axis" x1="146" y1="0" x2="146" y2="240"/>
+<g class="mark"><title>Avro (typed): 5.52M rows/s (median of 5 runs; runs 0.23–0.26 s for 1,320,000 rows)</title><rect class="hit" x="0" y="2.0" width="360" height="30"/><path class="bar" d="M146,8 H302.0 Q306.0,8 306.0,12 V22 Q306.0,26 302.0,26 H146 Z"/><text class="lbl" x="138" y="17.0" text-anchor="end">Avro (typed)</text><text class="val" x="312.0" y="17.0">5.52M</text></g>
+<g class="mark"><title>Avro: 4.63M rows/s (median of 5 runs; runs 0.23–0.35 s for 1,320,000 rows)</title><rect class="hit" x="0" y="32.0" width="360" height="30"/><path class="bar" d="M146,38 H276.23409478183 Q280.23409478183,38 280.23409478183,42 V52 Q280.23409478183,56 276.23409478183,56 H146 Z"/><text class="lbl" x="138" y="47.0" text-anchor="end">Avro</text><text class="val" x="286.23409478183" y="47.0">4.63M</text></g>
+<g class="mark"><title>Protobuf: 2.10M rows/s (median of 5 runs; runs 0.58–0.89 s for 1,320,000 rows)</title><rect class="hit" x="0" y="62.0" width="360" height="30"/><path class="bar" d="M146,68 H202.94705663216106 Q206.94705663216106,68 206.94705663216106,72 V82 Q206.94705663216106,86 202.94705663216106,86 H146 Z"/><text class="lbl" x="138" y="77.0" text-anchor="end">Protobuf</text><text class="val" x="212.94705663216106" y="77.0">2.10M</text></g>
+<g class="mark"><title>JSON Schema: 1.53M rows/s (median of 5 runs; runs 0.69–0.94 s for 1,320,000 rows)</title><rect class="hit" x="0" y="92.0" width="360" height="30"/><path class="bar" d="M146,98 H186.2294498466613 Q190.2294498466613,98 190.2294498466613,102 V112 Q190.2294498466613,116 186.2294498466613,116 H146 Z"/><text class="lbl" x="138" y="107.0" text-anchor="end">JSON Schema</text><text class="val" x="196.2294498466613" y="107.0">1.53M</text></g>
+<g class="mark"><title>Protobuf (typed): 1.42M rows/s (median of 5 runs; runs 0.79–1.07 s for 1,320,000 rows)</title><rect class="hit" x="0" y="122.0" width="360" height="30"/><path class="bar" d="M146,128 H183.18218868407473 Q187.18218868407473,128 187.18218868407473,132 V142 Q187.18218868407473,146 183.18218868407473,146 H146 Z"/><text class="lbl" x="138" y="137.0" text-anchor="end">Protobuf (typed)</text><text class="val" x="193.18218868407473" y="137.0">1.42M</text></g>
+<g class="mark"><title>JSON, no schema: 0.89M rows/s (median of 5 runs; runs 1.41–1.62 s for 1,320,000 rows)</title><rect class="hit" x="0" y="152.0" width="360" height="30"/><path class="bar" d="M146,158 H167.6612805875778 Q171.6612805875778,158 171.6612805875778,162 V172 Q171.6612805875778,176 167.6612805875778,176 H146 Z"/><text class="lbl" x="138" y="167.0" text-anchor="end">JSON, no schema</text><text class="val" x="177.6612805875778" y="167.0">0.89M</text></g>
+<g class="mark"><title>Apicurio ExtJSON: 0.76M rows/s (median of 5 runs; runs 1.54–2.05 s for 1,320,000 rows)</title><rect class="hit" x="0" y="182.0" width="360" height="30"/><path class="bar" d="M146,188 H164.15073336588335 Q168.15073336588335,188 168.15073336588335,192 V202 Q168.15073336588335,206 164.15073336588335,206 H146 Z"/><text class="lbl" x="138" y="197.0" text-anchor="end">Apicurio ExtJSON</text><text class="val" x="174.15073336588335" y="197.0">0.76M</text></g>
+<g class="mark"><title>Debezium default JSON: 0.22M rows/s (median of 5 runs; runs 5.63–8.08 s for 1,320,000 rows)</title><rect class="hit" x="0" y="212.0" width="360" height="30"/><path class="bar" d="M146,218 H149.16680106268848 Q152.33360212537696,218 152.33360212537696,221.16680106268848 V232.83319893731152 Q152.33360212537696,236 149.16680106268848,236 H146 Z"/><text class="lbl" x="138" y="227.0" text-anchor="end">Debezium default JSON</text><text class="val" x="158.33360212537696" y="227.0">0.22M</text></g>
+</svg></figure>
+<details><summary>Show as a table</summary><div class="tw"><table class=""><thead><tr><th>Format</th><th>Median s</th><th>Fastest s</th><th>Slowest s</th><th>M rows/s</th></tr></thead><tbody><tr><td>Avro (typed)</td><td>0.24</td><td>0.23</td><td>0.26</td><td>5.52</td></tr><tr><td>Avro</td><td>0.29</td><td>0.23</td><td>0.35</td><td>4.63</td></tr><tr><td>Protobuf</td><td>0.63</td><td>0.58</td><td>0.89</td><td>2.10</td></tr><tr><td>JSON Schema</td><td>0.87</td><td>0.69</td><td>0.94</td><td>1.53</td></tr><tr><td>Protobuf (typed)</td><td>0.93</td><td>0.79</td><td>1.07</td><td>1.42</td></tr><tr><td>JSON, no schema</td><td>1.49</td><td>1.41</td><td>1.62</td><td>0.89</td></tr><tr><td>Apicurio ExtJSON</td><td>1.73</td><td>1.54</td><td>2.05</td><td>0.76</td></tr><tr><td>Debezium default JSON</td><td>6.04</td><td>5.63</td><td>8.08</td><td>0.22</td></tr></tbody></table></div></details>
+<p><b>What it means:</b> for the Spark batch reader, Avro is the cheapest format to turn into columns: 2.2× faster than Protobuf, 3.0× faster than JSON Schema and 21× faster than Debezium's default JSON. Typed Protobuf is slower again because dates and decimals need converting after decoding.</p>
+<p class="note">On the producer side there was no measurable difference: all 8 connectors captured the 132,000 events within 4.4–5.5 s. Reading the Postgres log is the bottleneck, not the converter.</p>
+
+<h2>3. Safety: what a breaking change does</h2>
+<p>Test: with the registry's global <code>BACKWARD</code> rule on, <code>quantity</code> was changed from <code>int</code> to <code>varchar</code> and a row with <code>quantity = 'two'</code> was inserted.</p>
+<div class="results"><div class="res"><div class="rh"><b>Avro (typed)</b><span class="st good">✓ Blocked at producer</span></div><div class="rd">Bad messages in Kafka: 0. Same as Avro.</div></div><div class="res"><div class="rh"><b>Avro</b><span class="st good">✓ Blocked at producer</span></div><div class="rd">Bad messages in Kafka: 0. Connector stopped: Apicurio rejected the new schema (Incompatible artifact [AVRO]: reader type STRING not compatible with INT).</div></div><div class="res"><div class="rh"><b>Protobuf</b><span class="st good">✓ Blocked at producer</span></div><div class="rd">Bad messages in Kafka: 0. Connector stopped: ccompat API returned &#x27;Schema being registered is incompatible with an earlier schema&#x27; [PROTOBUF].</div></div><div class="res"><div class="rh"><b>Protobuf (typed)</b><span class="st good">✓ Blocked at producer</span></div><div class="rd">Bad messages in Kafka: 0. Same as Protobuf.</div></div><div class="res"><div class="rh"><b>JSON Schema</b><span class="st good">✓ Blocked at producer</span></div><div class="rd">Bad messages in Kafka: 0. Connector stopped: ccompat API rejected the JSON Schema as incompatible [JSON].</div></div><div class="res"><div class="rh"><b>Apicurio ExtJSON</b><span class="st crit">✕ Spark job crashed</span></div><div class="rd">Bad messages in Kafka: 1. Registry accepted a new KCONNECT version despite the global rule. Spark job failed: CAST_INVALID_INPUT, &#x27;two&#x27; cannot be cast to BIGINT.</div></div><div class="res"><div class="rh"><b>Debezium default JSON</b><span class="st crit">✕ Spark job crashed</span></div><div class="rd">Bad messages in Kafka: 1. No registry. Spark job failed: CAST_INVALID_INPUT, &#x27;two&#x27; cannot be cast to BIGINT.</div></div><div class="res"><div class="rh"><b>JSON, no schema</b><span class="st warn">⚠ Silent type change</span></div><div class="rd">Bad messages in Kafka: 1. No registry. Spark inferred quantity as STRING for every row (old rows included); no error raised.</div></div></div>
+<p><b>What it means:</b> with Avro, Protobuf or JSON Schema plus a compatibility rule, a bad change stops at the producer and never reaches consumers. Without that (no registry, or Apicurio's ExtJSON), the problem surfaces later in Spark, either as a crash or as silently wrong types.</p>
+<p class="note">Operational lesson: a blocked connector stops the whole table's stream until someone fixes the schema. In this test the column was changed back while the connector was stopped, and Debezium then failed replaying the stuck row against the new type. Agree a runbook: either evolve schemas in compatible steps, or deploy consumers first and relax the rule deliberately.</p>
+
+<h2>4. Types: what Spark receives</h2>
+<div class="tw"><table class=""><thead><tr><th>Column</th><th>Untyped settings (every format)</th><th>Avro, typed</th><th>Protobuf, typed</th></tr></thead><tbody><tr><td>amount NUMERIC(12,2)</td><td>double</td><td><b>decimal(12,2)</b></td><td>struct {value bytes, precision, scale}</td></tr><tr><td>order_date DATE</td><td>int (days since 1970)</td><td><b>date</b></td><td>struct {year, month, day}</td></tr><tr><td>created_at TIMESTAMPTZ</td><td>ISO string</td><td>ISO string</td><td>ISO string</td></tr></tbody></table></div>
+<p>Untyped = the lab's other connectors: <code>decimal.handling.mode=double</code> (set on purpose; Debezium's default is <code>precise</code>) and Debezium's default <code>time.precision.mode=adaptive</code>. Typed = <code>precise</code> + <code>connect</code>. JSON Schema was not tested with typed settings.</p>
+<p><b>What it means:</b> only Avro carries dates and exact decimals into Spark as native types without extra code. With the untyped settings every format turns money into <code>double</code> (precision loss) and dates into day numbers. All 20,011 typed Avro and typed Protobuf rows matched exactly after conversion, including negative values and the largest values a <code>decimal(12,2)</code> can hold. <code>TIMESTAMPTZ</code> always arrives as text: convert it with <code>to_timestamp</code>.</p>
+
+<h2>5. Effort: code and moving parts</h2>
+<div class="tw"><table class=""><thead><tr><th>Format</th><th>Format-specific decoder code (lines)</th><th>Extra build/runtime needs</th></tr></thead><tbody><tr><td>Avro (typed)</td><td>14</td><td>spark-avro package</td></tr><tr><td>Protobuf (typed)</td><td>86</td><td>spark-protobuf, protoc (grpcio-tools), googleapis + Confluent .proto files, decimal/date conversion</td></tr><tr><td>JSON Schema</td><td>31</td><td>your own JSON Schema → Spark type mapping</td></tr></tbody></table></div>
+<p>Line counts cover only each format's own decoding code in <code>spark/jobs</code>; the shared Kafka read and registry lookup helpers are the same for all formats and excluded.</p>
+<p><b>What it means:</b> Avro needs the least custom code because Apicurio stores the exact writer schema Spark needs. Protobuf needs a compile step and type conversion. JSON Schema needs a type mapping you maintain.</p>
+
+<h2 id="compression">6. Producer compression for Debezium: use zstd</h2>
+<p class="sub">Compared on the lab's real CDC messages: lz4, snappy and zstd, plus no compression (what Debezium does by default).</p>
+<div class="cards">
+ <div class="card"><h3>zstd <span class="tag rec">Recommended</span></h3>
+  <div class="when">Set <code>"producer.override.compression.type": "zstd"</code> on every Debezium connector, at the default level.</div>
+  <ul>
+   <li>Smallest on the broker: 42 B per message from the real connector, vs 56 B lz4, 63 B snappy and 294 B uncompressed (−86%). That's 25% smaller than lz4 and 33% smaller than snappy, so less storage, network and replication traffic.</li>
+   <li>With Debezium's producer settings, zstd is still 23% faster than no compression and only 9% slower than lz4, at about 1.4M messages/s, more than 40× what a Debezium connector produced here.</li>
+   <li>Spark/consumer side: Avro consumption speed was within run-to-run noise across codecs. For JSON Schema, lz4 consumed 15% faster than zstd.</li>
+  </ul></div>
+ <div class="card"><h3>lz4 <span class="tag alt">When producer CPU is the limit</span></h3>
+  <div class="when">Choose lz4 if a producer is genuinely CPU- or throughput-bound, for example a high-volume service producer with large batches.</div>
+  <ul>
+   <li>With large batches (256 KB) zstd produced 40% slower than lz4, but lz4 used 32% more disk with Debezium.</li>
+   <li>Leave <code>compression.lz4.level</code> at its default of 9. Kafka uses the fast LZ4 compressor only at level 9; any other level switches to the slow LZ4 HC compressor. In the lab, level 1 was 34% slower than the default.</li>
+  </ul></div>
+ <div class="card"><h3>snappy <span class="tag no">No reason to pick it</span></h3>
+  <div class="when">In every lab run snappy was about as fast as lz4 or slower, and bigger than zstd.</div>
+  <ul><li>63 B per message from the real connector, the largest of the three codecs.</li></ul></div>
+</div>
+
+<figure class="chart"><figcaption><b>Real Debezium connector: bytes per message on disk</b><span>pg-apicurio-avro with producer.override.compression.type, 26,400 change events per codec, read from the broker&#x27;s segment files. Includes Debezium&#x27;s context headers. Lower is better.</span></figcaption>
+<svg viewBox="0 0 360 128" role="img" aria-label="Real Debezium connector: bytes per message on disk">
+<line class="axis" x1="146" y1="0" x2="146" y2="120"/>
+<g class="mark"><title>zstd: 42 bytes per message on the broker, 137 records per batch</title><rect class="hit" x="0" y="2.0" width="360" height="30"/><path class="bar" d="M146,8 H165.02016332052813 Q169.02016332052813,8 169.02016332052813,12 V22 Q169.02016332052813,26 165.02016332052813,26 H146 Z"/><text class="lbl" x="138" y="17.0" text-anchor="end">zstd</text><text class="val" x="175.02016332052813" y="17.0">42 B</text></g>
+<g class="mark"><title>lz4: 56 bytes per message on the broker, 131 records per batch</title><rect class="hit" x="0" y="32.0" width="360" height="30"/><path class="bar" d="M146,38 H172.49717931794993 Q176.49717931794993,38 176.49717931794993,42 V52 Q176.49717931794993,56 172.49717931794993,56 H146 Z"/><text class="lbl" x="138" y="47.0" text-anchor="end">lz4</text><text class="val" x="182.49717931794993" y="47.0">56 B</text></g>
+<g class="mark"><title>snappy: 63 bytes per message on the broker, 115 records per batch</title><rect class="hit" x="0" y="62.0" width="360" height="30"/><path class="bar" d="M146,68 H176.3123229673225 Q180.3123229673225,68 180.3123229673225,72 V82 Q180.3123229673225,86 176.3123229673225,86 H146 Z"/><text class="lbl" x="138" y="77.0" text-anchor="end">snappy</text><text class="val" x="186.3123229673225" y="77.0">63 B</text></g>
+<g class="mark"><title>none (default): 294 bytes per message on the broker, 55 records per batch</title><rect class="hit" x="0" y="92.0" width="360" height="30"/><path class="bar" d="M146,98 H302.0 Q306.0,98 306.0,102 V112 Q306.0,116 302.0,116 H146 Z"/><text class="lbl" x="138" y="107.0" text-anchor="end">none (default)</text><text class="val" x="312.0" y="107.0">294 B</text></g>
+</svg></figure>
+<details><summary>Show as a table</summary><div class="tw"><table class=""><thead><tr><th>Codec</th><th>Bytes/msg</th><th>vs none</th><th>Records per batch</th><th>Bytes/msg, headers off</th></tr></thead><tbody><tr><td>zstd</td><td>42</td><td>−86%</td><td>137</td><td>36</td></tr><tr><td>lz4</td><td>56</td><td>−81%</td><td>131</td><td>not run</td></tr><tr><td>snappy</td><td>63</td><td>−79%</td><td>115</td><td>not run</td></tr><tr><td>none (default)</td><td>294</td><td>—</td><td>55</td><td>107</td></tr></tbody></table></div></details>
+<p><b>What it means:</b> Debezium sends small, repetitive records, which compress very well. Debezium 3.x also adds four <code>__debezium.context.*</code> headers to every message (connector name, task, run id). Uncompressed, those headers are 64% of the bytes on disk. zstd shrinks them to almost nothing: 36 B per message with headers off vs 42 B with them on. So you can keep the headers once compression is on (set <code>extended.headers.enabled=false</code> only if nobody reads them).</p>
+
+<figure class="chart"><figcaption><b>Producer throughput with Debezium&#x27;s settings, Avro</b><span>Million messages per second one Kafka Connect producer can send (acks=all, 1 request in flight, 16 KB batches). Higher is better. Debezium itself produced about 0.03M/s per connector in this lab.</span></figcaption>
+<svg viewBox="0 0 360 128" role="img" aria-label="Producer throughput with Debezium&#x27;s settings, Avro">
+<line class="axis" x1="146" y1="0" x2="146" y2="120"/>
+<g class="mark"><title>zstd: 1.39M messages/s (median of 3 runs of 2,640,040)</title><rect class="hit" x="0" y="2.0" width="360" height="30"/><path class="bar" d="M146,8 H287.6121161127471 Q291.6121161127471,8 291.6121161127471,12 V22 Q291.6121161127471,26 287.6121161127471,26 H146 Z"/><text class="lbl" x="138" y="17.0" text-anchor="end">zstd</text><text class="val" x="297.6121161127471" y="17.0">1.39M</text></g>
+<g class="mark"><title>lz4: 1.53M messages/s (median of 3 runs of 2,640,040)</title><rect class="hit" x="0" y="32.0" width="360" height="30"/><path class="bar" d="M146,38 H302.0 Q306.0,38 306.0,42 V52 Q306.0,56 302.0,56 H146 Z"/><text class="lbl" x="138" y="47.0" text-anchor="end">lz4</text><text class="val" x="312.0" y="47.0">1.53M</text></g>
+<g class="mark"><title>snappy: 1.47M messages/s (median of 3 runs of 2,640,040)</title><rect class="hit" x="0" y="62.0" width="360" height="30"/><path class="bar" d="M146,68 H296.3369934786244 Q300.3369934786244,68 300.3369934786244,72 V82 Q300.3369934786244,86 296.3369934786244,86 H146 Z"/><text class="lbl" x="138" y="77.0" text-anchor="end">snappy</text><text class="val" x="306.3369934786244" y="77.0">1.47M</text></g>
+<g class="mark"><title>none (default): 1.13M messages/s (median of 3 runs of 2,640,040)</title><rect class="hit" x="0" y="92.0" width="360" height="30"/><path class="bar" d="M146,98 H260.23562064989966 Q264.23562064989966,98 264.23562064989966,102 V112 Q264.23562064989966,116 260.23562064989966,116 H146 Z"/><text class="lbl" x="138" y="107.0" text-anchor="end">none (default)</text><text class="val" x="270.23562064989966" y="107.0">1.13M</text></g>
+</svg></figure>
+<p><b>What it means:</b> with Debezium's producer settings (acks=all, one request in flight per connection, 16 KB batches), the producer waits on the network, not the CPU. Compressing means fewer, fuller requests, so every codec sends faster than no compression. All of them are far above what CDC capture produces, so the codec won't slow Debezium down.</p>
+<details><summary>Full benchmark table (both formats, both batch sizes, all codecs)</summary><div class="tw"><table class="wide"><thead><tr><th>Format</th><th>Batching</th><th>Codec</th><th>Produce M msg/s</th><th>Producer CPU µs/msg</th><th>MB on disk</th><th>Consume M msg/s</th></tr></thead><tbody><tr><td>Avro</td><td>Connect defaults (16 KB, 5 ms)</td><td>none</td><td>1.13</td><td>1.47</td><td>278</td><td>4.62</td></tr><tr><td>Avro</td><td>Connect defaults (16 KB, 5 ms)</td><td>snappy</td><td>1.47</td><td>1.44</td><td>128</td><td>4.85</td></tr><tr><td>Avro</td><td>Connect defaults (16 KB, 5 ms)</td><td>lz4</td><td>1.53</td><td>1.36</td><td>132</td><td>5.06</td></tr><tr><td>Avro</td><td>Connect defaults (16 KB, 5 ms)</td><td>zstd</td><td>1.39</td><td>1.55</td><td>93</td><td>4.76</td></tr><tr><td>Avro</td><td>Connect defaults (16 KB, 5 ms)</td><td>lz4, level 1</td><td>1.47</td><td>1.49</td><td>123</td><td>5.57</td></tr><tr><td>Avro</td><td>Connect defaults (16 KB, 5 ms)</td><td>zstd, level 1</td><td>1.40</td><td>1.55</td><td>106</td><td>4.73</td></tr><tr><td>Avro</td><td>Large batches (256 KB, 50 ms)</td><td>none</td><td>3.29</td><td>0.85</td><td>278</td><td>6.12</td></tr><tr><td>Avro</td><td>Large batches (256 KB, 50 ms)</td><td>snappy</td><td>3.24</td><td>0.46</td><td>126</td><td>5.29</td></tr><tr><td>Avro</td><td>Large batches (256 KB, 50 ms)</td><td>lz4</td><td>3.27</td><td>0.42</td><td>128</td><td>5.47</td></tr><tr><td>Avro</td><td>Large batches (256 KB, 50 ms)</td><td>zstd</td><td>1.96</td><td>0.60</td><td>86</td><td>5.04</td></tr><tr><td>Avro</td><td>Large batches (256 KB, 50 ms)</td><td>lz4, level 1</td><td>2.16</td><td>0.56</td><td>119</td><td>5.51</td></tr><tr><td>Avro</td><td>Large batches (256 KB, 50 ms)</td><td>zstd, level 1</td><td>2.38</td><td>0.52</td><td>100</td><td>4.92</td></tr><tr><td>JSON Schema</td><td>Connect defaults (16 KB, 5 ms)</td><td>none</td><td>0.62</td><td>1.70</td><td>720</td><td>3.82</td></tr><tr><td>JSON Schema</td><td>Connect defaults (16 KB, 5 ms)</td><td>snappy</td><td>1.16</td><td>1.67</td><td>177</td><td>3.76</td></tr><tr><td>JSON Schema</td><td>Connect defaults (16 KB, 5 ms)</td><td>lz4</td><td>1.32</td><td>1.60</td><td>163</td><td>4.23</td></tr><tr><td>JSON Schema</td><td>Connect defaults (16 KB, 5 ms)</td><td>zstd</td><td>1.20</td><td>1.76</td><td>108</td><td>3.67</td></tr><tr><td>JSON Schema</td><td>Connect defaults (16 KB, 5 ms)</td><td>lz4, level 1</td><td>1.28</td><td>1.69</td><td>149</td><td>4.51</td></tr><tr><td>JSON Schema</td><td>Connect defaults (16 KB, 5 ms)</td><td>zstd, level 1</td><td>1.23</td><td>1.67</td><td>106</td><td>3.71</td></tr><tr><td>JSON Schema</td><td>Large batches (256 KB, 50 ms)</td><td>none</td><td>1.95</td><td>1.00</td><td>720</td><td>3.88</td></tr><tr><td>JSON Schema</td><td>Large batches (256 KB, 50 ms)</td><td>snappy</td><td>2.66</td><td>0.70</td><td>174</td><td>4.05</td></tr><tr><td>JSON Schema</td><td>Large batches (256 KB, 50 ms)</td><td>lz4</td><td>2.66</td><td>0.55</td><td>160</td><td>4.41</td></tr><tr><td>JSON Schema</td><td>Large batches (256 KB, 50 ms)</td><td>zstd</td><td>1.65</td><td>0.76</td><td>104</td><td>3.90</td></tr><tr><td>JSON Schema</td><td>Large batches (256 KB, 50 ms)</td><td>lz4, level 1</td><td>2.01</td><td>0.63</td><td>146</td><td>4.57</td></tr><tr><td>JSON Schema</td><td>Large batches (256 KB, 50 ms)</td><td>zstd, level 1</td><td>1.92</td><td>0.67</td><td>100</td><td>3.82</td></tr></tbody></table></div></details>
+<p><b>Other settings:</b></p>
+<ul>
+ <li><b>zstd level:</b> keep the default (3). Level 1 was 21% faster with large batches but 17% bigger for Avro, and no faster with Debezium's 16 KB batches.</li>
+ <li><b>Topic/broker:</b> leave the topic's <code>compression.type=producer</code> (Kafka's default) so the broker stores batches as the producer compressed them instead of recompressing.</li>
+ <li><b>All connectors at once:</b> set <code>producer.compression.type=zstd</code> in the Connect worker config instead of per connector. Per-connector overrides need <code>connector.client.config.override.policy=All</code>, the default since Kafka 3.0 and the setting in this lab.</li>
+ <li><b>Batch size:</b> optional. Raising <code>producer.override.batch.size</code> to 256 KB with <code>linger.ms=50</code> cut zstd's Avro size by a further 8% in the benchmark, at the cost of up to 50 ms extra latency.</li>
+</ul>
+<p class="note"><b>What others report:</b> published tests agree with the lab: zstd compresses best, lz4 uses the least CPU, and snappy sits in between. Those tests come from
+<a href="https://blog.careem.com/posts/benchmarking-kafka-compression-for-increased-performance-and-reduced-cost">Careem</a>,
+<a href="https://developer.ibm.com/articles/benefits-compression-kafka-messaging/">IBM Developer</a>,
+<a href="https://miro.com/articles/engineering/how-we-optimized-our-kafka-cluster/">Miro on MSK</a> and the
+<a href="https://cwiki.apache.org/confluence/spaces/KAFKA/pages/97550583/KIP-390+Support+Compression+Level">KIP-390 benchmarks</a>.
+<a href="https://docs.aws.amazon.com/msk/latest/developerguide/bestpractices-kafka-client.html">AWS's MSK client best practices</a> recommend lz4 or zstd.
+<a href="https://www.confluent.io/blog/apache-kafka-message-compression">Confluent</a> recommends compressing in the producer with the topic left at <code>producer</code>.
+None of these tested Debezium's small CDC records with its default 16 KB, one-request-in-flight producer. That's why the lab numbers above matter.</p>
+
+<h2>How this was measured</h2>
+<ul>
+ <li><b>Stack:</b> Postgres 17 → Debezium 3.7.1 (Kafka Connect) → Apache Kafka 4.4 → Spark 4.3 (local mode), Apicurio Registry 3.4 with Postgres storage. One connector per format, all reading the same table.</li>
+ <li><b>Data:</b> 132,000 change events per format from a realistic generator (10,000 customers, random amounts and quantities, notes of 1–12 random words in 60% of rows, 30% updated, 2% deleted).</li>
+ <li><b>Size:</b> average Kafka value bytes; disk size read from the broker after re-producing the same bytes with each codec (batch.size 131072, linger.ms 50).</li>
+ <li><b>Speed:</b> Spark decode of 1,320,000 cached messages (10× the data), 5 timed runs after a warm-up, median reported. Excludes reading from Kafka.</li>
+ <li><b>Compression:</b> a Java benchmark (<code>bench/Bench.java</code>) run inside the Connect container with Debezium's own Kafka client 4.3.1, lz4-java, snappy-java and zstd-jni jars. It replays the real Avro and JSON Schema records 20× (2.64M messages per run) with Kafka Connect's producer settings, 3 runs each, median reported. The real-connector test switched <code>pg-apicurio-avro</code> between codecs while the other connectors were paused, generated 26,400 changes per codec, and read every batch back from the broker's segment files.</li>
+ <li><b>Machine:</b> Apple M5, 10 cores, Docker with 12 GB; Spark driver 6 GB.</li>
+</ul>
+<p class="note">Limits: generated data, one table shape and one machine; absolute speeds will differ on EMR/Glue, but the ranking should hold. The no-schema JSON timing includes Spark's schema inference pass, which is part of using it. Producer throughput was not isolated (8 connectors ran at once). Protobuf decimal conversion handles up to ~18 digits.</p>
+
+<h3>Reproduce</h3>
+<p><code>./scripts/generate-changes.sh realistic 100000</code><br>
+<code>./scripts/benchmark.sh &lt;start-ms&gt; orders 5 10</code><br>
+<code>./scripts/compression-bench.sh &lt;start-ms&gt; 3 20</code><br>
+<code>./scripts/debezium-compression-test.sh 20000</code><br>
+<code>python3 scripts/build_report.py</code></p>
+
+<footer>Generated from <code>docs/benchmark-results.json</code>, <code>docs/breaking-change-results.json</code>, <code>docs/compression-results.jsonl</code> and <code>docs/debezium-compression-*.json</code> by <code>scripts/build_report.py</code>.</footer>
+</main></body></html>

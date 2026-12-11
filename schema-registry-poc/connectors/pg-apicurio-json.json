@@ -1,0 +1,32 @@
+{
+  "name": "pg-apicurio-json",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "source-db",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "postgres",
+    "database.dbname": "shop",
+    "plugin.name": "pgoutput",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "inventory.customers,inventory.orders",
+    "decimal.handling.mode": "double",
+    "tombstones.on.delete": "false",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.add.fields": "op,source.ts_ms,source.lsn",
+    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite",
+    "topic.prefix": "apicurio_json",
+    "slot.name": "apicurio_json",
+    "publication.name": "apicurio_json",
+    "key.converter": "io.apicurio.registry.utils.converter.ExtJsonConverter",
+    "key.converter.apicurio.registry.url": "http://apicurio:8080",
+    "key.converter.apicurio.registry.auto-register": "true",
+    "key.converter.apicurio.registry.find-latest": "true",
+    "value.converter": "io.apicurio.registry.utils.converter.ExtJsonConverter",
+    "value.converter.apicurio.registry.url": "http://apicurio:8080",
+    "value.converter.apicurio.registry.auto-register": "true",
+    "value.converter.apicurio.registry.find-latest": "true",
+    "producer.override.compression.type": "zstd"
+  }
+}

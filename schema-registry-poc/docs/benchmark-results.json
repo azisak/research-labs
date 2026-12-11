@@ -1,0 +1,221 @@
+{
+  "table": "orders",
+  "since_ms": 1796908015000,
+  "runs": 5,
+  "scale": 10,
+  "producer": {
+    "kafka.batch.size": "131072",
+    "kafka.linger.ms": "50",
+    "kafka.acks": "all"
+  },
+  "formats": {
+    "protobuf": {
+      "topic": "ccompat_protobuf.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 10.0,
+      "avg_value_bytes": 94.02191666666667,
+      "total_key_bytes": 1320000,
+      "total_value_bytes": 12410893,
+      "decode_seconds": [
+        0.8893177319996539,
+        0.6730940009997539,
+        0.627845325999715,
+        0.5775799150001149,
+        0.5922641239999393
+      ],
+      "decode_median_s": 0.627845325999715,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 2102428.6481677163,
+      "produce_window_s": 4.674999952316284,
+      "disk_bytes": {
+        "gzip": 4488668,
+        "none": 15040013,
+        "lz4": 6519500,
+        "zstd": 4561332,
+        "snappy": 6500731
+      }
+    },
+    "protobuf_typed": {
+      "topic": "ccompat_protobuf_typed.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 10.0,
+      "avg_value_bytes": 100.78053787878788,
+      "total_key_bytes": 1320000,
+      "total_value_bytes": 13303031,
+      "decode_seconds": [
+        0.929171709000002,
+        1.066335656999854,
+        0.9365381259999594,
+        0.79339047700023,
+        0.8902925290003623
+      ],
+      "decode_median_s": 0.929171709000002,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 1420620.0933739333,
+      "produce_window_s": 5.045000076293945,
+      "disk_bytes": {
+        "gzip": 4442620,
+        "snappy": 6596866,
+        "zstd": 4647598,
+        "lz4": 6708608,
+        "none": 15942665
+      }
+    },
+    "json_schema": {
+      "topic": "ccompat_jsonschema.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 17.204257575757577,
+      "avg_value_bytes": 245.5594015151515,
+      "total_key_bytes": 2270962,
+      "total_value_bytes": 32413841,
+      "decode_seconds": [
+        0.9397698530001435,
+        0.6863829090002582,
+        0.7174708370002918,
+        0.8651548860002549,
+        0.8908954079997784
+      ],
+      "decode_median_s": 0.8651548860002549,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 1525738.3635692848,
+      "produce_window_s": 4.4700000286102295,
+      "disk_bytes": {
+        "snappy": 8814386,
+        "gzip": 4976671,
+        "zstd": 5335942,
+        "none": 36003978,
+        "lz4": 8199776
+      }
+    },
+    "avro": {
+      "topic": "apicurio_avro.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 8.0,
+      "avg_value_bytes": 87.78159090909091,
+      "total_key_bytes": 1056000,
+      "total_value_bytes": 11587170,
+      "decode_seconds": [
+        0.34844402599992463,
+        0.28640817299992705,
+        0.23281636799993066,
+        0.22863626099979228,
+        0.28506412400020054
+      ],
+      "decode_median_s": 0.28506412400020054,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 4630537.092766789,
+      "produce_window_s": 4.562999963760376,
+      "disk_bytes": {
+        "lz4": 6492771,
+        "none": 13911916,
+        "gzip": 4373762,
+        "zstd": 4503320,
+        "snappy": 6364713
+      }
+    },
+    "avro_typed": {
+      "topic": "apicurio_avro_typed.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 8.0,
+      "avg_value_bytes": 83.54014393939394,
+      "total_key_bytes": 1056000,
+      "total_value_bytes": 11027299,
+      "decode_seconds": [
+        0.2571588390001125,
+        0.2589214740000898,
+        0.2344781269998748,
+        0.23758443699989584,
+        0.23915827899963915
+      ],
+      "decode_median_s": 0.23915827899963915,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 5519357.329051493,
+      "produce_window_s": 4.3500001430511475,
+      "disk_bytes": {
+        "lz4": 6237996,
+        "none": 13346027,
+        "snappy": 6086193,
+        "zstd": 4299351,
+        "gzip": 4132114
+      }
+    },
+    "apicurio_json": {
+      "topic": "apicurio_json.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 37.20425757575757,
+      "avg_value_bytes": 266.55940151515154,
+      "total_key_bytes": 4910962,
+      "total_value_bytes": 35185841,
+      "decode_seconds": [
+        2.0479306639999777,
+        1.7751063599998815,
+        1.7274969640002382,
+        1.589206842999829,
+        1.5427438279998569
+      ],
+      "decode_median_s": 1.7274969640002382,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 764111.3284178356,
+      "produce_window_s": 5.065000057220459,
+      "disk_bytes": {
+        "gzip": 5149042,
+        "zstd": 5458115,
+        "lz4": 8599244,
+        "none": 41415852,
+        "snappy": 9060921
+      }
+    },
+    "plain_json": {
+      "topic": "plain_json.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 179.20425757575757,
+      "avg_value_bytes": 1066.5594015151514,
+      "total_key_bytes": 23654962,
+      "total_value_bytes": 140785841,
+      "decode_seconds": [
+        8.081964864999918,
+        6.6063892530000885,
+        6.0416369519998625,
+        5.69144741700029,
+        5.626452670999697
+      ],
+      "decode_median_s": 6.0416369519998625,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 218483.8331874712,
+      "produce_window_s": 5.45799994468689,
+      "disk_bytes": {
+        "snappy": 18365043,
+        "none": 165888992,
+        "zstd": 6329198,
+        "lz4": 10841303,
+        "gzip": 6954422
+      }
+    },
+    "plain_json_noschema": {
+      "topic": "plain_json_noschema.inventory.orders",
+      "messages": 132000,
+      "avg_key_bytes": 12.204257575757575,
+      "avg_value_bytes": 240.5594015151515,
+      "total_key_bytes": 1610962,
+      "total_value_bytes": 31753841,
+      "decode_seconds": [
+        1.491169721999995,
+        1.6184880629998588,
+        1.6045445350000591,
+        1.4078030119999312,
+        1.4066604680001547
+      ],
+      "decode_median_s": 1.491169721999995,
+      "decode_rows": 1320000,
+      "decode_rows_per_s": 885211.1067743397,
+      "produce_window_s": 4.444000005722046,
+      "disk_bytes": {
+        "snappy": 8673181,
+        "zstd": 5306706,
+        "gzip": 4918876,
+        "lz4": 8148952,
+        "none": 34684008
+      }
+    }
+  }
+}

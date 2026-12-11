@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1256" viewBox="0 0 800 1256" font-family="Helvetica, Arial, sans-serif">
+  <title>Schema registry POC architecture (Apicurio)</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#444441" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#534AB7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="800" height="1256" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="40" y="56" font-size="28" font-weight="bold" fill="#2C2C2A">Schema registry POC: Apicurio</text>
+  <text x="40" y="88" font-size="17" fill="#5F5E5A">Debezium CDC → Kafka → Spark batch, local lab and AWS target</text>
+
+  <!-- Column headers -->
+  <text x="40" y="128" font-size="15" font-weight="bold" fill="#0F6E56">DATA PATH</text>
+  <text x="470" y="128" font-size="15" font-weight="bold" fill="#534AB7">SCHEMA PATH</text>
+
+  <!-- Data path boxes (teal) -->
+  <g>
+    <rect x="40" y="145" width="330" height="100" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+    <text x="60" y="180" font-size="22" font-weight="bold" fill="#085041">Postgres (source)</text>
+    <text x="60" y="207" font-size="15" fill="#0F6E56">Lab: postgres:17, wal_level=logical</text>
+    <text x="60" y="230" font-size="15" font-weight="bold" fill="#085041">AWS: RDS Postgres</text>
+  </g>
+  <g>
+    <rect x="40" y="315" width="330" height="100" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+    <text x="60" y="350" font-size="22" font-weight="bold" fill="#085041">Debezium</text>
+    <text x="60" y="377" font-size="15" fill="#0F6E56">Lab: Kafka Connect 3.7 + converters</text>
+    <text x="60" y="400" font-size="15" font-weight="bold" fill="#085041">AWS: MSK Connect (custom plugin)</text>
+  </g>
+  <g>
+    <rect x="40" y="485" width="330" height="100" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+    <text x="60" y="520" font-size="22" font-weight="bold" fill="#085041">Kafka</text>
+    <text x="60" y="547" font-size="15" fill="#0F6E56">Lab: Apache Kafka 4.4 (KRaft)</text>
+    <text x="60" y="570" font-size="15" font-weight="bold" fill="#085041">AWS: Amazon MSK</text>
+  </g>
+  <g>
+    <rect x="40" y="655" width="330" height="100" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+    <text x="60" y="690" font-size="22" font-weight="bold" fill="#085041">Spark batch job</text>
+    <text x="60" y="717" font-size="15" fill="#0F6E56">Lab: Spark 4.3, local mode</text>
+    <text x="60" y="740" font-size="15" font-weight="bold" fill="#085041">AWS: EMR / Glue / Databricks</text>
+  </g>
+
+  <!-- Data path arrows -->
+  <line x1="205" y1="245" x2="205" y2="312" stroke="#444441" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="217" y="284" font-size="14" fill="#444441">WAL change events</text>
+  <line x1="205" y1="415" x2="205" y2="482" stroke="#444441" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="217" y="454" font-size="14" fill="#444441">schema id + Avro bytes</text>
+  <line x1="205" y1="585" x2="205" y2="652" stroke="#444441" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="217" y="624" font-size="14" fill="#444441">batch read by offsets</text>
+
+  <!-- Schema path boxes (purple) -->
+  <g>
+    <rect x="470" y="315" width="290" height="100" rx="10" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+    <text x="490" y="350" font-size="22" font-weight="bold" fill="#3C3489">Apicurio Registry</text>
+    <text x="490" y="377" font-size="15" fill="#534AB7">Lab: 3.4.0, v3 + ccompat APIs</text>
+    <text x="490" y="400" font-size="15" font-weight="bold" fill="#3C3489">AWS: ECS / EKS in MSK VPC</text>
+  </g>
+  <g>
+    <rect x="470" y="485" width="290" height="100" rx="10" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+    <text x="490" y="520" font-size="22" font-weight="bold" fill="#3C3489">Postgres (schemas)</text>
+    <text x="490" y="547" font-size="15" fill="#534AB7">Lab: postgres:17 registry-db</text>
+    <text x="490" y="570" font-size="15" font-weight="bold" fill="#3C3489">AWS: RDS Postgres</text>
+  </g>
+
+  <!-- Schema path arrows -->
+  <line x1="370" y1="345" x2="467" y2="345" stroke="#534AB7" stroke-width="1.6" marker-end="url(#p)"/>
+  <text x="419" y="333" font-size="14" fill="#534AB7" text-anchor="middle">register</text>
+  <path d="M370 705 H420 V390 H467" fill="none" stroke="#534AB7" stroke-width="1.6" marker-end="url(#p)"/>
+  <text x="432" y="640" font-size="14" fill="#534AB7">fetch schema by id</text>
+  <text x="432" y="660" font-size="14" fill="#534AB7">(once per id, cached)</text>
+  <line x1="615" y1="415" x2="615" y2="482" stroke="#534AB7" stroke-width="1.6" marker-end="url(#p)"/>
+  <text x="627" y="454" font-size="14" fill="#534AB7">stores</text>
+
+  <!-- Wire format -->
+  <text x="40" y="815" font-size="15" font-weight="bold" fill="#2C2C2A">EACH KAFKA MESSAGE</text>
+  <rect x="40" y="830" width="110" height="56" rx="6" fill="#F1EFE8" stroke="#888780"/>
+  <text x="95" y="855" font-size="16" font-weight="bold" fill="#2C2C2A" text-anchor="middle">0x00</text>
+  <text x="95" y="876" font-size="13" fill="#5F5E5A" text-anchor="middle">magic, 1 B</text>
+  <rect x="150" y="830" width="160" height="56" rx="6" fill="#EEEDFE" stroke="#534AB7"/>
+  <text x="230" y="855" font-size="16" font-weight="bold" fill="#3C3489" text-anchor="middle">schema id</text>
+  <text x="230" y="876" font-size="13" fill="#534AB7" text-anchor="middle">4 B, big-endian</text>
+  <rect x="310" y="830" width="450" height="56" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="535" y="855" font-size="16" font-weight="bold" fill="#085041" text-anchor="middle">Avro binary row (~62 B per order)</text>
+  <text x="535" y="876" font-size="13" fill="#0F6E56" text-anchor="middle">no schema inside the message</text>
+
+  <!-- Recommendation -->
+  <rect x="40" y="920" width="720" height="182" rx="10" fill="#FFFFFF" stroke="#B4B2A9"/>
+  <text x="60" y="953" font-size="17" font-weight="bold" fill="#2C2C2A">Recommended setup (tested in the lab)</text>
+  <text x="60" y="983" font-size="15" fill="#444441">• Format: Avro, Apicurio's native AvroConverter (bundled in Debezium)</text>
+  <text x="60" y="1009" font-size="15" fill="#444441">• Debezium: time.precision.mode=connect, decimal.handling.mode=precise</text>
+  <text x="74" y="1031" font-size="15" fill="#444441">→ Spark gets real date and decimal(p,s) columns</text>
+  <text x="60" y="1057" font-size="15" fill="#444441">• Registry rule: COMPATIBILITY=BACKWARD (global)</text>
+  <text x="60" y="1079" font-size="15" fill="#444441">• Spark: from_avro with the writer schema fetched by id</text>
+
+  <!-- Key notes -->
+  <text x="40" y="1140" font-size="15" font-weight="bold" fill="#2C2C2A">KEY POINTS</text>
+  <text x="40" y="1167" font-size="15" fill="#444441">• Kafka/MSK never talks to the registry: no MSK auth needed for Apicurio.</text>
+  <text x="40" y="1192" font-size="15" fill="#444441">• TIMESTAMPTZ always arrives as ISO text: convert with to_timestamp.</text>
+  <text x="40" y="1217" font-size="15" fill="#444441">• Protobuf works via Confluent converter + ccompat API, but needs extra Spark code.</text>
+</svg>

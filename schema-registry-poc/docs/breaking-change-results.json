@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "change": "ALTER TABLE inventory.orders ALTER COLUMN quantity TYPE varchar(10); then INSERT a row with quantity = 'two'",
+  "registry_rule": "Apicurio global COMPATIBILITY = BACKWARD",
+  "results": {
+    "avro":                {"new_messages": 0, "outcome": "blocked",  "detail": "Connector stopped: Apicurio rejected the new schema (Incompatible artifact [AVRO]: reader type STRING not compatible with INT)."},
+    "avro_typed":          {"new_messages": 0, "outcome": "blocked",  "detail": "Same as Avro."},
+    "protobuf":            {"new_messages": 0, "outcome": "blocked",  "detail": "Connector stopped: ccompat API returned 'Schema being registered is incompatible with an earlier schema' [PROTOBUF]."},
+    "protobuf_typed":      {"new_messages": 0, "outcome": "blocked",  "detail": "Same as Protobuf."},
+    "json_schema":         {"new_messages": 0, "outcome": "blocked",  "detail": "Connector stopped: ccompat API rejected the JSON Schema as incompatible [JSON]."},
+    "apicurio_json":       {"new_messages": 1, "outcome": "crash",    "detail": "Registry accepted a new KCONNECT version despite the global rule. Spark job failed: CAST_INVALID_INPUT, 'two' cannot be cast to BIGINT."},
+    "plain_json":          {"new_messages": 1, "outcome": "crash",    "detail": "No registry. Spark job failed: CAST_INVALID_INPUT, 'two' cannot be cast to BIGINT."},
+    "plain_json_noschema": {"new_messages": 1, "outcome": "silent",   "detail": "No registry. Spark inferred quantity as STRING for every row (old rows included); no error raised."}
+  },
+  "recovery_note": "While the blocked connectors were stopped, the column was changed back to int. On restart Debezium replayed the stuck event against the current (int) table type and failed with NumberFormatException; the event had to be skipped with event.processing.failure.handling.mode=warn."
+}
